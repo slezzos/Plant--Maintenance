@@ -241,19 +241,20 @@ td.num,th.num{text-align:right}.act{white-space:nowrap;text-align:right}.act .bt
 .steps{margin:0;padding-left:20px}.steps li{margin:6px 0}</style>
 <div class="ov" id="setov" hidden><div class="dlg set" role="dialog" aria-modal="true" aria-labelledby="sett">
 <h2 id="sett">Settings</h2>
-<button type="button" class="setrow" id="setcal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span><b>Calendar</b><small id="setcalst">Add service dates to your phone calendar</small></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="setrow" id="setcal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span><b>Calendar</b><small id="setcalst">Off</small></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="setrow" id="setteam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5"/></svg><span><b>Team</b><small id="setteamst">Approve employees and set who can do what</small></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="setrow" id="setinst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span><b>Put it on your phone</b><small id="setinstst">Add the site to your home screen like an app</small></span><span class="chev" aria-hidden="true">›</span></button>
 <button type="button" class="setrow" id="setout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span><b>Sign out</b><small id="setoutst"></small></span><span class="chev" aria-hidden="true">›</span></button>
 <div class="dfoot"><button type="button" class="btn sp" id="setclose">Close</button></div>
 </div></div>
 <div class="ov" id="calov" hidden><div class="dlg cal" role="dialog" aria-modal="true" aria-labelledby="calt">
-<button type="button" class="back" data-back>‹ Settings</button>
+<button type="button" class="back" data-back id="calback">‹ Settings</button>
 <svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="10" width="44" height="40" rx="6" fill="#1f2124"/><rect x="6" y="10" width="44" height="12" rx="6" fill="#f5c400"/><rect x="6" y="16" width="44" height="6" fill="#f5c400"/><rect x="15" y="5" width="5" height="11" rx="2.5" fill="#1f2124"/><rect x="36" y="5" width="5" height="11" rx="2.5" fill="#1f2124"/><path d="M19 36l6 6 12-13" fill="none" stroke="#f5c400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-<h2 id="calt">Add service dates to your calendar</h2>
-<p>Download a calendar file with every upcoming service on its due date and an alert at 5 AM, 3 days before. Open it on your phone to add the services to Google or Apple Calendar.</p>
-<p class="note">The file is a snapshot. Download it again after the schedule changes.</p>
-<div class="dfoot"><button type="button" class="btn y" id="calics">Download calendar file</button></div>
+<h2 id="calt">Add service reminders to your calendar?</h2>
+<p id="calbody">Each upcoming service goes on your own Google Calendar on its due date, with an alert at 5 AM, 3 days before. When work is marked done here, the event moves to the next due date.</p>
+<p class="note" id="calsub">Google will ask you to choose your account and approve. Only a separate "Plant maintenance" calendar is touched. You can change this any time under Settings → Calendar.</p>
+<div id="calmsg" role="status"></div>
+<div class="dfoot"><button type="button" class="btn" id="calno">Don't allow</button><button type="button" class="btn y" id="calyes">Allow</button></div>
 </div></div>
 <div class="ov" id="teamov" hidden><div class="dlg team" role="dialog" aria-modal="true" aria-labelledby="teamt">
 <button type="button" class="back" data-back>‹ Settings</button>
@@ -545,7 +546,7 @@ async function enter(session){
  await loadRole();
  if(role!=='crew'&&role!=='admin'){view('wait');return}
  view('app');$('#setteam').hidden=role!=='admin';
- await loadAll();teamDot();
+ await loadAll();teamDot();calAfterSignIn();
 }
 $('#waitrefresh').addEventListener('click',async()=>{const {data}=await sb.auth.getSession();enter(data.session)});
 $('#waitout').addEventListener('click',()=>sb.auth.signOut());
@@ -569,7 +570,6 @@ $('#gearbtn').addEventListener('click',()=>{lastFocus=$('#gearbtn');if(!me){retu
 $('#setclose').addEventListener('click',closePanes);
 for(const p of panes)$('#'+p).addEventListener('click',e=>{if(e.target.id===p)closePanes()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))openPane('setov');else if(e.target.closest('[data-close]'))closePanes()});
-$('#setcal').addEventListener('click',()=>openPane('calov'));
 $('#setinst').addEventListener('click',()=>openPane('instov'));
 $('#setteam').addEventListener('click',()=>{openPane('teamov');loadTeam()});
 $('#setout').addEventListener('click',async()=>{closePanes();if(chan)sb.removeChannel(chan);for(const c of COLS)S[c]=[];await sb.auth.signOut()});
@@ -586,20 +586,50 @@ document.addEventListener('change',async e=>{const sel=e.target.closest?.('[data
  $('#teammsg').textContent=error?'Could not change access: '+error.message:'Saved.';teamDot()});
 async function teamDot(list){if(role!=='admin'){$('#geardot').hidden=true;return}
  if(!list){const {data}=await sb.from('profiles').select('role');list=data||[]}
- const n=list.filter(p=>p.role==='pending').length;$('#geardot').hidden=!n;$('#setteamst').textContent=n?plural(n,'person')+' waiting for approval':'Approve employees and set who can do what'}
+ const n=list.filter(p=>p.role==='pending').length;$('#geardot').dataset.team=n?'1':'';$('#geardot').hidden=!(n||(cal.connected&&cal.status!=='ok'));$('#setteamst').textContent=n?plural(n,'person')+' waiting for approval':'Approve employees and set who can do what'}
 
-/* ---- Calendar file ---- */
-const alertMin=t=>Math.max(0,Math.min(remDays(t),Math.max(1,Number(t.every)||1))*1440-300);
-const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
-function icsText(){
- const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Plant maintenance//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Plant maintenance'];
- for(const t of S.tasks){const d=nextDue(t),sum='Service: '+t.name+' ('+eqName(t.equipment)+')';
-  L.push('BEGIN:VEVENT','UID:'+t.id+'@plant-maintenance','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d.replace(/-/g,''),'DTEND;VALUE=DATE:'+addDays(d,1).replace(/-/g,''),'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(`Plant maintenance · ${everyTxt(t.every)}${t.notes?'\n'+t.notes:''}`),'TRANSP:TRANSPARENT',
-   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:-PT'+Math.round(alertMin(t)/60)+'H','END:VALARM','END:VEVENT')}
- L.push('END:VCALENDAR');return L.join('\r\n');
-}
 function fileSave(name,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-$('#calics').addEventListener('click',()=>{fileSave('Plant maintenance services.ics',icsText(),'text/calendar');toast('Open the downloaded file to add the services to your calendar.')});
+/* ---- Google Calendar: each person chooses Allow / Don't allow ---- */
+let cal={choice:null,connected:false,status:null,email:''};
+async function calLoad(){const {data}=await sb.rpc('my_calendar');if(data)cal=data;calShow();return cal}
+function calShow(){
+ const on=cal.connected&&cal.status==='ok',fix=cal.connected&&cal.status!=='ok';
+ $('#setcalst').textContent=fix?'Needs reconnecting':on?'On'+(cal.email?' · '+cal.email:''):'Off';
+ $('#geardot').hidden=!(fix||($('#geardot').dataset.team==='1'));
+ $('#calt').textContent=fix?'Reconnect your calendar':on?'Calendar reminders are on':'Add service reminders to your calendar?';
+ $('#calyes').textContent=fix?'Reconnect':on?'Sync now':'Allow';
+ $('#calno').textContent=on||fix?'Turn off':"Don't allow";
+ $('#calbody').textContent=on?`Services are on the "Plant maintenance" calendar in ${cal.email||'your Google account'}, each with an alert at 5 AM, 3 days before it's due. They update by themselves when work is marked done.`:fix?'Google stopped letting the site update your calendar (for example, access was removed). Tap Reconnect to sign in with Google again.':'Each upcoming service goes on your own Google Calendar on its due date, with an alert at 5 AM, 3 days before. When work is marked done here, the event moves to the next due date.';
+ $('#calsub').hidden=on;
+}
+function calOpen(first){$('#calback').hidden=!!first;$('#calmsg').textContent='';calShow();openPane('calov')}
+async function fnErr(error){try{const b=await error?.context?.json?.();if(b?.error)return b.error}catch(e){}return error?.message||'Something went wrong. Try again.'}
+$('#setcal').addEventListener('click',async()=>{await calLoad();calOpen(false)});
+$('#calyes').addEventListener('click',async()=>{
+ const b=$('#calyes');b.disabled=true;
+ if(cal.connected&&cal.status==='ok'){$('#calmsg').textContent='Updating your calendar…';
+  const {error}=await sb.functions.invoke('google-sync',{body:{}});
+  $('#calmsg').textContent=error?await fnErr(error):'Your calendar is up to date.';b.disabled=false;return}
+ $('#calmsg').textContent='Opening Google…';
+ const {data,error}=await sb.functions.invoke('google-start',{body:{}});
+ if(error||!data?.url){$('#calmsg').textContent=await fnErr(error);b.disabled=false;return}
+ location.href=data.url});
+$('#calno').addEventListener('click',async()=>{const b=$('#calno');b.disabled=true;
+ if(cal.connected){$('#calmsg').textContent='Removing the plant calendar from your Google account…';
+  const {error}=await sb.functions.invoke('google-disconnect',{body:{}});
+  if(error){$('#calmsg').textContent=await fnErr(error);b.disabled=false;return}
+  toast('Calendar reminders turned off.')}
+ else await sb.from('calendar_prefs').upsert({user_id:me.id,choice:'deny',updated_at:new Date().toISOString()});
+ b.disabled=false;await calLoad();closePanes()});
+async function calAfterSignIn(){
+ const tag=(location.hash.match(/^#cal-(\w+)/)||[])[1];
+ if(tag){history.replaceState(null,'',location.pathname+location.search);route()}
+ await calLoad();
+ const msg={connected:'Done! Your services are on your Google Calendar, in the "Plant maintenance" calendar.',declined:'No problem. Calendar reminders are off. You can turn them on any time in Settings → Calendar.',expired:'That took too long. Tap Allow to try again.',noscope:'Google didn\'t give calendar access. Tap Allow and make sure the calendar box is ticked.',error:'Something went wrong connecting to Google. Tap Allow to try again.'}[tag];
+ if(tag==='connected'||tag==='declined'){toast(msg);return}
+ if(tag){calOpen(false);$('#calmsg').textContent=msg;return}
+ if(!cal.choice)calOpen(true);
+}
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

@@ -1,0 +1,2 @@
+-- Google Calendar sync: run after schema.sql. Safe to run more than once.
+-- (Same script as the "google_calendar_sync" migration.)
