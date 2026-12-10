@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant maintenance</title>
+<meta name="theme-color" content="#1f2124">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plant PM">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain-spoken shop-floor tool, fast to scan with gloves on a phone.
+   IDEA: the plant's maintenance board and lockout tag — hazard stripe, stencil-like condensed type.
+   PICTURE: the due/overdue list itself, large hanging due labels, at the top of the overview.
+   COLOUR and TYPE: concrete grey ground, charcoal band, safety yellow accent, red for overdue; Barlow Condensed + Barlow.
+   LAYOUT: charcoal header band with tabs; counts row; due list beside open work orders; tables stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#e6e4df,#131415);--card:light-dark(#fff,#1d1f21);--ink:light-dark(#1b1d1f,#ecebe7);--mute:light-dark(#5b5d5f,#a4a49f);--line:light-dark(#d2cfc8,#34373b);--yel:#f5c400;--char:#1f2124;--red:light-dark(#c2161c,#ff6f6a);--amb:light-dark(#8a5a00,#f2b84b);--grn:light-dark(#2d7538,#72cf82)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:26px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.nw{white-space:nowrap}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--char);color:#f3f1ec}
+.stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,var(--char) 14px 28px)}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;padding:22px max(4vw,16px) 6px;max-width:1240px;margin:0 auto}
+.top h1{font-size:clamp(32px,5vw,48px)}.top h1 i{font-style:normal;color:var(--yel)}
+#status{font-size:14px;color:#c9c6be}
+.gear{position:relative;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:0;background:transparent;color:#f3f1ec;cursor:pointer}
+.gear:hover{background:#ffffff1a}.gear svg{width:24px;height:24px;transition:transform .3s}.gear:hover svg{transform:rotate(45deg)}
+.gear .dot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--yel);box-shadow:0 0 0 2px var(--char)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px max(4vw,16px) 0;max-width:1240px;margin:0 auto}
+nav a{flex:none;color:#d8d5ce;text-decoration:none;padding:12px 16px;font-weight:600;border-radius:8px 8px 0 0}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header><div class="stripe"></div>
+<div class="top"><h1>Plant <i>maintenance</i></h1><div style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center"><span id="status" role="status">Loading your plant data…</span><button class="gear" id="gearbtn" hidden aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><i class="dot" id="geardot" hidden></i></button></div></div>
+<nav aria-label="Sections" id="mainnav" hidden><a href="#overview">Overview</a><a href="#schedule">PM schedule</a><a href="#workorders">Work orders</a><a href="#equipment">Equipment</a><a href="#forecast">Forecast</a><a href="#parts">Parts</a><a href="#history">History</a></nav>
+</header>
+
+<style>
+.gate{min-height:calc(100dvh - 120px);display:grid;place-items:center;padding:24px 16px}
+.gate .dlg{border-top:8px solid var(--yel);box-shadow:0 10px 40px #0002;width:min(420px,100%)}
+.gate h2{margin-bottom:6px}.gate p{margin:0 0 14px;color:var(--mute)}
+.gate .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.gate .row .btn{flex:1 1 140px}
+.linkbtn{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:8px 0;min-height:40px}
+#authmsg{margin:10px 0 0}#authmsg:empty{display:none}
+</style>
+<section class="gate" id="authview" hidden><form class="dlg" id="authform" novalidate>
+<h2 id="authtitle">Sign in</h2><p id="authsub">Use the email and password for your plant maintenance account.</p>
+<label class="fld" id="namefld" hidden><span>Your name</span><input id="au_name" autocomplete="name"></label>
+<label class="fld"><span>Email</span><input id="au_email" type="email" autocomplete="email" required></label>
+<label class="fld" id="pwfld"><span>Password</span><input id="au_pw" type="password" autocomplete="current-password" minlength="8" required></label>
+<div class="row"><button class="btn y" type="submit" id="authgo">Sign in</button></div>
+<div class="note" id="authmsg" role="status"></div>
+<div class="row"><button type="button" class="linkbtn" id="authswap">New here? Create an account</button><button type="button" class="linkbtn" id="authforgot">Forgot password?</button></div>
+</form></section>
+<section class="gate" id="waitview" hidden><div class="dlg">
+<h2>Waiting for approval</h2><p>Your account is set up. The plant manager needs to approve it before you can see the maintenance board. Check back soon.</p>
+<div class="row"><button class="btn" id="waitrefresh" type="button">Check again</button><button class="btn" id="waitout" type="button">Sign out</button></div>
+</div></section>
+<div id="appview" hidden>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;text-decoration:none;color:inherit;display:flex;flex-direction:column}
+.kpi b{font:700 clamp(34px,4vw,44px)/1 "Barlow Condensed",sans-serif}.kpi span{color:var(--mute);font-size:14px}
+.kpi.red b{color:var(--red)}.kpi.amb b{color:var(--amb)}
+.two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:22px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.when{font:700 22px/1.1 "Barlow Condensed",sans-serif}.when small{display:block;font:500 13px Barlow,sans-serif;color:var(--mute)}
+.when.red{color:var(--red)}.when.amb{color:var(--amb)}.when.grn{color:var(--grn)}
+.what b{display:block}.what span{color:var(--mute);font-size:14px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.when{grid-column:1/-1}}
+.wo{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
+.wo b{display:block;margin:4px 0 2px}.wo span,.wo small{display:block;color:var(--mute);font-size:14px}
+.pri{display:inline-block!important;font:700 12px/1 Barlow,sans-serif!important;padding:4px 8px;border-radius:4px;color:#fff!important;background:#6b6d70}
+.p-high{background:#b85c00}.p-urgent{background:#c2161c}.p-low{background:#4f7a8a}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.btn.y{background:var(--yel);border-color:#c9a100;color:#1b1d1f}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:hover{filter:brightness(.96)}
+.empty{color:var(--mute);padding:18px 0;border-top:1px solid var(--line)}
+.note{color:var(--mute);font-size:14px;margin-top:6px}
+</style>
+<main>
+<style>
+.remind{display:flex;gap:14px;align-items:flex-start;background:var(--yel);color:#1b1d1f;border-radius:12px;padding:16px 18px;margin-bottom:18px;border-left:10px solid #1f2124}
+.remind svg{flex:none;width:28px;height:28px;margin-top:2px}
+.remind h3{margin:0 0 4px;font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.remind ul{list-style:none;margin:0;padding:0}
+.remind li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #0002}
+.remind li:first-child{border-top:0}.remind li span b{font-weight:600}
+.remind .btn{background:#1f2124;color:#fff;border-color:#1f2124}
+</style>
+<section id="v-overview" class="band"><div class="wrap">
+<div class="remind" id="remind" role="region" aria-label="Service reminders" hidden></div>
+<div class="kpis" id="kpis"></div>
+<div class="two">
+<div class="panel"><div class="phead"><h2>Due and overdue</h2><a class="btn sm" href="#schedule" style="text-decoration:none;display:inline-flex;align-items:center">Full schedule</a></div><div id="duelist"></div></div>
+<div class="panel"><div class="phead"><h2>Open work orders</h2><button class="btn y sm" data-add="wo">New work order</button></div><div id="wolist"></div></div>
+</div>
+<p class="note" id="samplenote" hidden>Starting data is sample equipment and tasks for a typical batch plant. Edit or delete anything to match yours.</p>
+</div></section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}.bar h2{margin-right:auto}
+.bar input,.bar select{min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-top:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right}.act{white-space:nowrap;text-align:right}.act .btn{margin-left:6px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;border:1px solid currentColor}
+.pill.red{color:var(--red)}.pill.amb{color:var(--amb)}.pill.grn{color:var(--grn)}.pill.mute{color:var(--mute)}
+.qty{display:inline-flex;align-items:center;gap:6px}.qty b{min-width:2.5ch;text-align:center}
+.qty button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:18px;cursor:pointer}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack tr+tr{border-top:1px solid var(--line)}.act{text-align:start}.act .btn{margin:4px 6px 0 0}}
+</style>
+<section id="v-schedule" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Preventive maintenance schedule</h2>
+<input id="sq" type="search" placeholder="Search tasks" aria-label="Search tasks">
+<select id="sf" aria-label="Filter by equipment"></select>
+<button class="btn y" data-add="task">Add task</button></div>
+<table class="stack"><thead><tr><th>Task</th><th>Equipment</th><th>Repeats</th><th>Last done</th><th>Next due</th><th>Status</th><th></th></tr></thead><tbody id="stbody"></tbody></table>
+</div></section>
+
+<section id="v-workorders" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Work orders</h2>
+<select id="wf" aria-label="Show"><option value="open">Open</option><option value="done">Completed</option><option value="all">All</option></select>
+<button class="btn y" data-add="wo">New work order</button></div>
+<table class="stack"><thead><tr><th>Problem</th><th>Equipment</th><th>Priority</th><th>Status</th><th>Assigned</th><th>Opened</th><th class="num">Downtime</th><th></th></tr></thead><tbody id="wtbody"></tbody></table>
+</div></section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.eq{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;border-left:6px solid var(--grn)}
+.eq.Down{border-left-color:var(--red)}.eq.Needs{border-left-color:var(--yel)}
+.eqph{display:block;margin:-16px -16px 6px -10px;aspect-ratio:4/3;border:0;padding:0;border-radius:0 11px 0 0;overflow:hidden;background:var(--bg);cursor:pointer;position:relative}
+.eqph img{width:100%;height:100%;object-fit:cover;display:block}
+.eqph.add{display:grid;place-items:center;aspect-ratio:16/7;color:var(--mute);font-weight:600;border-bottom:1px dashed var(--line)}
+.eqph.add:hover{color:var(--ink);background:var(--line)}
+.eqph.broken img{display:none}.eqph.broken::after{content:"Photo unavailable";position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:14px}
+.eqph.busy::after{content:"Uploading…";position:absolute;inset:0;display:grid;place-items:center;background:#0008;color:#fff;font-weight:600}
+.phf{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.phf img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.phf label.btn{display:inline-flex;align-items:center}
+#phov img{max-width:min(1000px,100%);max-height:calc(100dvh - 120px);border-radius:10px;display:block;margin:0 auto}
+#phov figcaption{color:#fff;text-align:center;margin-top:10px;font-weight:600}
+.eq h3{margin:0;font:700 21px/1.15 "Barlow Condensed",sans-serif}.eq .meta{color:var(--mute);font-size:14px}
+.eq .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+</style>
+<section id="v-equipment" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Equipment</h2><input id="eq" type="search" placeholder="Search equipment" aria-label="Search equipment"><button class="btn y" data-add="equipment">Add equipment</button></div>
+<div class="grid" id="eqgrid"></div>
+</div></section>
+
+<style>
+.tl{display:grid;gap:0}
+.tlr{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tlr.hd{border-top:0;padding:0 0 4px}
+.tll b{display:block;line-height:1.25}.tll span{display:block;color:var(--mute);font-size:14px}
+.tlt{position:relative;height:28px}
+.tlt .tk{position:absolute;top:0;bottom:0;border-left:1px dashed var(--line)}
+.tlr.hd .tlt{height:20px}.tlr.hd .tk{border:0;font-size:13px;color:var(--mute);white-space:nowrap;transform:translateX(-2px)}
+.tlt::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid var(--line)}
+.mk{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--grn);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+.mk.fail{border-radius:3px;transform:rotate(45deg)}
+.mk.red{background:var(--red)}.mk.amb{background:var(--yel)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin:10px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;background:var(--mute);border-radius:50%}.legend i.d{border-radius:2px;transform:rotate(45deg)}
+.lifebar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px;max-width:180px}.lifebar i{display:block;height:100%;background:var(--grn)}
+.lifebar i.amb{background:var(--yel)}.lifebar i.red{background:var(--red)}
+.sec{margin:28px 0 12px}
+@media(max-width:600px){.tlr{grid-template-columns:minmax(0,1fr);gap:6px}.tlr.hd .tll{display:none}}
+</style>
+<section id="v-forecast" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Forecast: replacements and likely breakdowns</h2>
+<select id="fh" aria-label="Look ahead"><option value="90">Next 3 months</option><option value="180" selected>Next 6 months</option><option value="365">Next 12 months</option></select>
+<button class="btn y" data-add="wear">Track a wear part</button></div>
+<div class="panel"><div class="tl" id="tl"></div>
+<div class="legend"><span><i></i>Wear part replacement</span><span><i class="d"></i>Likely next breakdown</span><span>Red: overdue · Yellow: within 30 days · Green: later</span></div></div>
+<p class="note">Replacement dates use the average life between the replacements you've logged. Until a part has been replaced twice, they use the expected life you entered. Breakdown dates use the average time between work orders on that machine, so with only a few repairs logged they're rough guides. They get more accurate as you log more.</p>
+<h2 class="sec">Wear parts</h2>
+<table class="stack"><thead><tr><th>Wear part</th><th>Machine</th><th>Last replaced</th><th>Life used</th><th>Replace by</th><th>Based on</th><th>Spare</th><th></th></tr></thead><tbody id="wrbody"></tbody></table>
+<h2 class="sec">Breakdown patterns by machine</h2>
+<table class="stack"><thead><tr><th>Machine</th><th class="num">Repairs logged</th><th class="num">Avg. time between</th><th>Last repair</th><th>Next likely by</th><th>Trend</th><th class="num">Downtime, last 12 mo.</th></tr></thead><tbody id="fbody"></tbody></table>
+</div></section>
+
+<section id="v-parts" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Spare parts</h2><input id="pq" type="search" placeholder="Search parts" aria-label="Search parts"><button class="btn y" data-add="part">Add part</button></div>
+<table class="stack"><thead><tr><th>Part</th><th>Part #</th><th>Used on</th><th>Location</th><th>On hand</th><th class="num">Reorder at</th><th>Stock</th><th></th></tr></thead><tbody id="ptbody"></tbody></table>
+</div></section>
+
+<section id="v-history" class="band" hidden><div class="wrap">
+<div class="bar"><h2>Maintenance history</h2><input id="hq" type="search" placeholder="Search history" aria-label="Search history"><button class="btn" id="copycsv">Copy as CSV</button></div>
+<table class="stack"><thead><tr><th>Date</th><th>Type</th><th>Equipment</th><th>Work done</th><th>By</th><th class="num">Downtime</th><th>Notes</th></tr></thead><tbody id="htbody"></tbody></table>
+</div></section>
+</main>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.dlg{background:var(--card);border-radius:14px;width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border-top:8px solid var(--yel)}
+.fld{display:block;margin:0 0 12px}.fld span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:44px;font-size:16px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;margin:0 0 12px;font-weight:600}.chk input{width:22px;height:22px}
+.dfoot{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.dfoot .sp{margin-left:auto}
+#mdel{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--char);color:#fff;padding:10px 18px;border-radius:8px;z-index:10;transition:opacity .2s}
+</style>
+<div class="ov" id="ov" hidden><form class="dlg" id="mform" role="dialog" aria-modal="true" aria-labelledby="mt">
+<h2 id="mt" style="margin-bottom:14px"></h2><div id="mf"></div>
+<div class="dfoot"><button type="button" class="btn" id="mdel">Delete</button><button type="button" class="btn sp" id="mcancel">Cancel</button><button class="btn y" type="submit">Save</button></div>
+</form></div>
+<style>
+.cal{text-align:center;max-width:440px}.cal svg{width:56px;height:56px;margin:4px auto 10px;display:block}
+.cal p{margin:0 0 10px}.cal .dfoot{justify-content:center}.cal .dfoot .btn{flex:1 1 140px}
+#calmsg{background:var(--bg);border-radius:8px;padding:10px 12px;text-align:left;margin:10px 0 0}#calmsg:empty{display:none}
+</style>
+<style>
+.set{max-width:420px}.set h2{margin-bottom:12px}
+.setrow{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);text-align:left;cursor:pointer}
+.setrow:hover{border-color:var(--yel)}.setrow>svg{width:24px;height:24px;flex:none}.setrow span{flex:1}.setrow b{display:block}.setrow small{color:var(--mute);font-size:14px}
+.setrow .chev{flex:none;font-size:22px;color:var(--mute)}
+.back{background:none;border:0;color:var(--mute);font-weight:600;cursor:pointer;padding:6px 0;min-height:36px;display:block;margin:-6px 0 4px;text-align:left}
+</style>
+<style>.set .setrow+.setrow{margin-top:8px}
+.team li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.team ul{list-style:none;margin:0;padding:0}.team small{color:var(--mute);display:block}.team select{min-height:40px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:4px 8px}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0}</style>
+<div class="ov" id="setov" hidden><div class="dlg set" role="dialog" aria-modal="true" aria-labelledby="sett">
+<h2 id="sett">Settings</h2>
+<button type="button" class="setrow" id="setcal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span><b>Calendar</b><small id="setcalst">Add service dates to your phone calendar</small></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="setrow" id="setteam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5"/></svg><span><b>Team</b><small id="setteamst">Approve employees and set who can do what</small></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="setrow" id="setinst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg><span><b>Put it on your phone</b><small id="setinstst">Add the site to your home screen like an app</small></span><span class="chev" aria-hidden="true">›</span></button>
+<button type="button" class="setrow" id="setout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span><b>Sign out</b><small id="setoutst"></small></span><span class="chev" aria-hidden="true">›</span></button>
+<div class="dfoot"><button type="button" class="btn sp" id="setclose">Close</button></div>
+</div></div>
+<div class="ov" id="calov" hidden><div class="dlg cal" role="dialog" aria-modal="true" aria-labelledby="calt">
+<button type="button" class="back" data-back>‹ Settings</button>
+<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="10" width="44" height="40" rx="6" fill="#1f2124"/><rect x="6" y="10" width="44" height="12" rx="6" fill="#f5c400"/><rect x="6" y="16" width="44" height="6" fill="#f5c400"/><rect x="15" y="5" width="5" height="11" rx="2.5" fill="#1f2124"/><rect x="36" y="5" width="5" height="11" rx="2.5" fill="#1f2124"/><path d="M19 36l6 6 12-13" fill="none" stroke="#f5c400" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h2 id="calt">Add service dates to your calendar</h2>
+<p>Download a calendar file with every upcoming service on its due date and an alert at 5 AM, 3 days before. Open it on your phone to add the services to Google or Apple Calendar.</p>
+<p class="note">The file is a snapshot. Download it again after the schedule changes.</p>
+<div class="dfoot"><button type="button" class="btn y" id="calics">Download calendar file</button></div>
+</div></div>
+<div class="ov" id="teamov" hidden><div class="dlg team" role="dialog" aria-modal="true" aria-labelledby="teamt">
+<button type="button" class="back" data-back>‹ Settings</button>
+<h2 id="teamt">Team</h2>
+<p class="note">New people appear here after they create an account. <b>Crew</b> can update the board, log work and add photos. <b>Manager</b> can also delete things and approve people.</p>
+<ul id="teamlist"></ul><div class="note" id="teammsg" role="status"></div>
+<div class="dfoot"><button type="button" class="btn sp" data-close>Close</button></div>
+</div></div>
+<div class="ov" id="instov" hidden><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="instt">
+<button type="button" class="back" data-back>‹ Settings</button>
+<h2 id="instt" style="margin-bottom:10px">Put it on your phone</h2>
+<p><b>iPhone (Safari):</b></p><ol class="steps"><li>Tap the <b>Share</b> button at the bottom of the screen.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+<p><b>Android (Chrome):</b></p><ol class="steps"><li>Tap the <b>⋮</b> menu at the top right.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li></ol>
+<p class="note">It opens full screen with its own icon, and you stay signed in.</p>
+<div class="dfoot"><button type="button" class="btn sp" data-close>Close</button></div>
+</div></div>
+<div class="ov" id="phov" hidden role="dialog" aria-label="Equipment photo"><figure style="margin:0"><img id="phimg" alt=""><figcaption id="phcap"></figcaption></figure></div>
+<div id="toast" role="status" hidden></div>
+
+<script type="module">
+import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
+import {SUPABASE_URL,SUPABASE_ANON_KEY} from './config.js';
+{
+const sb=createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let me=null,role='pending';
+const S={equipment:[],tasks:[],workorders:[],parts:[],log:[],wear:[]};
+const COLS=Object.keys(S);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+Number(n||0));return ymd(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const fmt=s=>s?pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const eqName=id=>S.equipment.find(e=>e.id===id)?.name||'General';
+const nextDue=t=>t.last?addDays(t.last,t.every):today();
+const dueIn=t=>diff(today(),nextDue(t));
+const PR=['Low','Normal','High','Urgent'],ST=['Open','In progress','Waiting on parts','Done'];
+const AREAS=['Aggregates','Cement','Mixing','Water & admixtures','Mobile equipment','Air & electrical','Controls & scales','Other'];
+const EV=[[1,'Daily'],[7,'Weekly'],[14,'Every 2 weeks'],[30,'Monthly'],[91,'Quarterly'],[182,'Every 6 months'],[365,'Yearly']];
+const everyTxt=n=>(EV.find(e=>e[0]===Number(n))||[0,`Every ${n} days`])[1];
+const pill=(c,t)=>`<span class="pill ${c}">${esc(t)}</span>`;
+const empty=t=>`<div class="empty">${esc(t)}</div>`;
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const remDays=t=>t.remind===undefined||t.remind===''||t.remind===null?3:Number(t.remind);
+const dueLabel=t=>{const n=dueIn(t);return n<0?['red','Overdue '+plural(-n,'day')]:n===0?['amb','Due today']:n<=remDays(t)?['amb','Reminder: due in '+plural(n,'day')]:n<=7?['amb','Due in '+plural(n,'day')]:['grn','In '+plural(n,'day')]};
+const eqState=e=>{const w=S.workorders.filter(x=>x.equipment===e.id&&x.status!=='Done');if(w.some(x=>x.down))return'Down';if(w.some(x=>x.priority==='Urgent')||S.tasks.some(t=>t.equipment===e.id&&dueIn(t)<0))return'Needs attention';return'Running'};
+const stCls={Down:'red','Needs attention':'amb',Running:'grn'};
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const urg=n=>n<0?'red':n<=30?'amb':'grn';
+const span=d=>d>=60?Math.round(d/30.4)+' months':plural(d,'day');
+function wearInfo(w){
+ const ds=[...new Set([...S.log.filter(h=>h.kind==='Replace'&&h.wear===w.id).map(h=>h.date),w.installed].filter(Boolean))].sort();
+ const lives=[];for(let i=1;i<ds.length;i++)lives.push(diff(ds[i-1],ds[i]));
+ const learned=lives.length?Math.round(avg(lives)):0,life=learned||Number(w.life)||0,inst=ds[ds.length-1]||'';
+ const due=life&&inst?addDays(inst,life):'',left=due?diff(today(),due):null;
+ return {life,n:lives.length,inst,due,left,pct:life&&inst?diff(inst,today())/life:0,basis:lives.length?`Avg. of ${plural(lives.length,'past cycle')} (${span(learned)})`:life?`Expected life (${span(life)})`:'No life set'};
+}
+function failInfo(e){
+ const ds=S.workorders.filter(w=>w.equipment===e.id&&w.opened).map(w=>w.opened).sort();
+ const yr=addDays(today(),-365),dt=S.workorders.filter(w=>w.equipment===e.id&&w.opened>=yr).reduce((a,w)=>a+Number(w.downtime||0),0);
+ if(ds.length<2)return {n:ds.length,last:ds[0]||'',dt};
+ const gaps=[];for(let i=1;i<ds.length;i++)gaps.push(diff(ds[i-1],ds[i]));
+ const mtbf=Math.max(1,Math.round(avg(gaps))),next=addDays(ds[ds.length-1],mtbf);
+ let trend=['mute','Not enough history'];
+ if(gaps.length>=2){const r=gaps[gaps.length-1]/avg(gaps.slice(0,-1));trend=r<0.75?['red','Breaking down more often']:r>1.33?['grn','Lasting longer']:['mute','Steady']}
+ return {n:ds.length,last:ds[ds.length-1],mtbf,next,left:diff(today(),next),trend,dt};
+}
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+function setStatus(m){$('#status').textContent=m}
+
+async function save(col,o){o.id=o.id||uid();delete o.sample;const i=S[col].findIndex(x=>x.id===o.id);if(i<0)S[col].push(o);else S[col][i]=o;render();
+ const {error}=await sb.from(col).upsert({id:o.id,data:JSON.parse(JSON.stringify(o))});if(error)toast('Could not save: '+error.message)}
+async function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();
+ const {error}=await sb.from(col).delete().eq('id',id);if(error)toast(role==='admin'?'Could not delete: '+error.message:'Only a manager can delete this.')}
+const logIt=e=>save('log',{id:uid(),...e});
+
+const taskRow=t=>{const [c,l]=dueLabel(t);return `<div class="row"><div class="when ${c}">${esc(l)}<small>${fmt(nextDue(t))}</small></div><div class="what"><b>${esc(t.name)}</b><span>${esc(eqName(t.equipment))} · ${esc(everyTxt(t.every))}</span></div><button class="btn y" data-done="${esc(t.id)}">Mark done</button></div>`};
+const woCard=w=>`<button class="wo" data-edit="wo:${esc(w.id)}"><span class="pri p-${esc(String(w.priority||'Normal').toLowerCase())}">${esc(w.priority||'Normal')}</span><b>${esc(w.title)}</b><span>${esc(eqName(w.equipment))} · ${esc(w.status)}${w.down?' · equipment down':''}</span><small>Opened ${fmt(w.opened)}${w.assigned?' · '+esc(w.assigned):''}</small></button>`;
+
+function rOverview(){
+ const ts=[...S.tasks].sort((a,b)=>dueIn(a)-dueIn(b));
+ const over=ts.filter(t=>dueIn(t)<0),soon=ts.filter(t=>dueIn(t)>=0&&dueIn(t)<=7);
+ const open=S.workorders.filter(w=>w.status!=='Done');
+ const down=S.equipment.filter(e=>eqState(e)==='Down'),low=S.parts.filter(p=>+p.qty<=+p.min);
+ const rem=ts.filter(t=>{const n=dueIn(t);return n>=0&&n<=remDays(t)}),rb=$('#remind');
+ rb.hidden=!rem.length;
+ rb.innerHTML=rem.length?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><div style="flex:1"><h3>${rem.length===1?'Service coming up':plural(rem.length,'service')+' coming up'}</h3><ul>${rem.map(t=>{const n=dueIn(t);return `<li><span><b>${esc(t.name)}</b> · ${esc(eqName(t.equipment))} · ${n===0?'due today':'due '+esc(pd(nextDue(t)).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))+', in '+plural(n,'day')}</span><button class="btn sm" data-done="${esc(t.id)}">Mark done</button></li>`}).join('')}</ul></div>`:'';
+ const wr=S.wear.filter(w=>{const i=wearInfo(w);return i.left!==null&&i.left<=30});
+ $('#kpis').innerHTML=[[over.length,'Overdue PM tasks','red','schedule'],[soon.length,'Due in the next 7 days','amb','schedule'],[open.length,'Open work orders','amb','workorders'],[down.length,'Equipment down','red','equipment'],[wr.length,'Wear parts due in 30 days','amb','forecast'],[low.length,'Parts to reorder','amb','parts']].map(([n,l,c,h])=>`<a class="kpi ${n?c:''}" href="#${h}"><b>${n}</b><span>${l}</span></a>`).join('');
+ const due=[...over,...soon];
+ $('#duelist').innerHTML=due.length?due.map(taskRow).join(''):empty(S.tasks.length?'Nothing due in the next week.':'No maintenance tasks yet. Add one on the PM schedule tab.');
+ const wo=open.sort((a,b)=>PR.indexOf(b.priority)-PR.indexOf(a.priority)||String(a.opened).localeCompare(b.opened));
+ $('#wolist').innerHTML=wo.length?wo.map(woCard).join(''):empty('No open work orders.');
+ $('#samplenote').hidden=!COLS.some(c=>S[c].some(x=>x.sample));
+}
+function fillEqSelect(sel,first){const v=sel.value;sel.innerHTML=`<option value="">${first}</option>`+[...S.equipment].sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');sel.value=S.equipment.some(e=>e.id===v)?v:''}
+function rSchedule(){
+ fillEqSelect($('#sf'),'All equipment');
+ const q=$('#sq').value.toLowerCase(),f=$('#sf').value;
+ const rows=S.tasks.filter(t=>(!f||t.equipment===f)&&(t.name+' '+eqName(t.equipment)+' '+(t.notes||'')).toLowerCase().includes(q)).sort((a,b)=>dueIn(a)-dueIn(b));
+ $('#stbody').innerHTML=rows.map(t=>{const [c,l]=dueLabel(t);return `<tr><td><b>${esc(t.name)}</b>${t.notes?`<div class="note">${esc(t.notes)}</div>`:''}</td><td>${esc(eqName(t.equipment))}</td><td>${esc(everyTxt(t.every))}</td><td class="nw">${fmt(t.last)}</td><td class="nw">${fmt(nextDue(t))}</td><td>${pill(c,l)}</td><td class="act"><button class="btn y sm" data-done="${esc(t.id)}">Done</button><button class="btn sm" data-edit="task:${esc(t.id)}">Edit</button></td></tr>`}).join('')||`<tr><td colspan="7">${empty(S.tasks.length?'No tasks match.':'No tasks yet. Add your first recurring task.')}</td></tr>`;
+}
+function rWork(){
+ const f=$('#wf').value;
+ const rows=S.workorders.filter(w=>f==='all'||(f==='done')===(w.status==='Done')).sort((a,b)=>String(b.opened).localeCompare(a.opened));
+ $('#wtbody').innerHTML=rows.map(w=>`<tr><td><b>${esc(w.title)}</b>${w.notes?`<div class="note">${esc(w.notes)}</div>`:''}</td><td>${esc(eqName(w.equipment))}</td><td><span class="pri p-${esc(String(w.priority||'Normal').toLowerCase())}">${esc(w.priority||'Normal')}</span></td><td>${pill(w.status==='Done'?'grn':w.down?'red':'amb',w.status+(w.down&&w.status!=='Done'?' · down':''))}</td><td>${esc(w.assigned||'')}</td><td class="nw">${fmt(w.opened)}${w.closed?`<div class="note">Closed ${fmt(w.closed)}</div>`:''}</td><td class="num nw">${w.downtime?esc(w.downtime)+' h':''}</td><td class="act"><button class="btn sm" data-edit="wo:${esc(w.id)}">Open</button></td></tr>`).join('')||`<tr><td colspan="8">${empty(f==='open'?'No open work orders.':'Nothing here yet.')}</td></tr>`;
+}
+function rEquip(){
+ const q=$('#eq').value.toLowerCase();
+ const list=S.equipment.filter(e=>(e.name+' '+(e.area||'')+' '+(e.model||'')).toLowerCase().includes(q)).sort((a,b)=>AREAS.indexOf(a.area)-AREAS.indexOf(b.area)||a.name.localeCompare(b.name));
+ $('#eqgrid').innerHTML=list.map(e=>{const s=eqState(e),ts=S.tasks.filter(t=>t.equipment===e.id).sort((a,b)=>dueIn(a)-dueIn(b)),wo=S.workorders.filter(w=>w.equipment===e.id&&w.status!=='Done').length;
+  return `<div class="eq ${s.split(' ')[0]}">${photoBlock(e)}<div>${pill(stCls[s],s)}</div><h3>${esc(e.name)}</h3><div class="meta">${esc(e.area||'')}${e.model?' · '+esc(e.model):''}${e.serial?' · #'+esc(e.serial):''}</div><div class="meta">${ts.length?`Next PM: ${esc(ts[0].name)}, ${fmt(nextDue(ts[0]))}`:'No PM tasks set'}</div><div class="meta">${plural(wo,'open work order')}</div>${(f=>f.next?`<div class="meta">Next likely breakdown: ${fmt(f.next)}</div>`:'')(failInfo(e))}<div class="btns"><button class="btn sm" data-edit="equipment:${esc(e.id)}">Edit</button><button class="btn sm" data-add="wo" data-eq="${esc(e.id)}">Report problem</button><button class="btn sm" data-add="task" data-eq="${esc(e.id)}">Add PM task</button></div></div>`}).join('')||empty(S.equipment.length?'No equipment matches.':'No equipment yet. Add the machines you maintain.');
+}
+function rParts(){
+ const q=$('#pq').value.toLowerCase();
+ const rows=S.parts.filter(p=>(p.name+' '+(p.num||'')+' '+eqName(p.equipment)+' '+(p.location||'')).toLowerCase().includes(q)).sort((a,b)=>(+a.qty-+a.min)-(+b.qty-+b.min));
+ $('#ptbody').innerHTML=rows.map(p=>{const lo=+p.qty<=+p.min;return `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.num||'')}</td><td>${esc(eqName(p.equipment))}</td><td>${esc(p.location||'')}</td><td><span class="qty"><button data-q="${esc(p.id)}:-1" aria-label="One fewer">−</button><b>${esc(p.qty)}</b><button data-q="${esc(p.id)}:1" aria-label="One more">+</button></span></td><td class="num">${esc(p.min)}</td><td>${pill(+p.qty===0?'red':lo?'amb':'grn',+p.qty===0?'Out':lo?'Reorder':'OK')}</td><td class="act"><button class="btn sm" data-edit="part:${esc(p.id)}">Edit</button></td></tr>`}).join('')||`<tr><td colspan="8">${empty(S.parts.length?'No parts match.':'No spare parts tracked yet.')}</td></tr>`;
+}
+const histRows=()=>{const q=$('#hq').value.toLowerCase();return [...S.log].filter(h=>[h.what,h.by,h.notes,h.kind,eqName(h.equipment)].join(' ').toLowerCase().includes(q)).sort((a,b)=>String(b.date).localeCompare(a.date))};
+function rHist(){
+ $('#htbody').innerHTML=histRows().slice(0,300).map(h=>`<tr><td class="nw">${fmt(h.date)}</td><td>${pill(h.kind==='Repair'?'amb':h.kind==='Replace'?'mute':'grn',h.kind==='Repair'?'Repair':h.kind==='Replace'?'Replaced':'PM')}</td><td>${esc(eqName(h.equipment))}</td><td><b>${esc(h.what)}</b></td><td>${esc(h.by||'')}</td><td class="num nw">${h.hours?esc(h.hours)+' h':''}</td><td>${esc(h.notes||'')}</td></tr>`).join('')||`<tr><td colspan="7">${empty('Completed tasks and closed work orders show up here.')}</td></tr>`;
+}
+function rForecast(){
+ const H=Number($('#fh').value),t0=today();
+ const items=[...S.wear.map(w=>{const i=wearInfo(w);return i.due?{name:w.name,sub:eqName(w.equipment),date:i.due,left:i.left,k:'wear'}:null}),
+  ...S.equipment.map(e=>{const f=failInfo(e);return f.next?{name:e.name,sub:'Likely next breakdown',date:f.next,left:f.left,k:'fail'}:null})]
+  .filter(x=>x&&x.left<=H).sort((a,b)=>a.left-b.left);
+ const pos=n=>Math.min(100,Math.max(0,n/H*100));
+ const ticks=[];{const d=pd(t0);d.setDate(1);d.setMonth(d.getMonth()+1);const step=H>200?2:1;while(diff(t0,ymd(d))<=H){ticks.push(ymd(d));d.setMonth(d.getMonth()+step)}}
+ const tk=lab=>ticks.map(s=>`<b class="tk" style="left:${pos(diff(t0,s)).toFixed(2)}%">${lab?esc(pd(s).toLocaleDateString(undefined,{month:'short'})):''}</b>`).join('');
+ $('#tl').innerHTML=`<div class="tlr hd"><div class="tll"></div><div class="tlt">${tk(1)}</div></div>`+(items.map(x=>`<div class="tlr"><div class="tll"><b>${esc(x.name)}</b><span>${esc(x.sub)} · ${fmt(x.date)} · ${x.left<0?'overdue '+plural(-x.left,'day'):'in '+plural(x.left,'day')}</span></div><div class="tlt">${tk(0)}<i class="mk ${x.k} ${urg(x.left)}" style="left:${pos(x.left).toFixed(2)}%" title="${esc(fmt(x.date))}"></i></div></div>`).join('')||empty('Nothing projected in this window. Track wear parts and log repairs to build a forecast.'));
+ $('#wrbody').innerHTML=[...S.wear].sort((a,b)=>(wearInfo(a).left??1e9)-(wearInfo(b).left??1e9)).map(w=>{const i=wearInfo(w),c=i.left===null?'mute':urg(i.left),p=S.parts.find(x=>x.id===w.part);
+  const spare=p?(+p.qty>=Number(w.use||1)?pill('grn',p.qty+' on hand'):pill(i.left!==null&&i.left<=60?'red':'amb',(+p.qty?p.qty+' on hand, ':'None on hand, ')+'order'+(i.left!==null&&i.left<=60?' now':''))):'<span class="note">Not linked</span>';
+  return `<tr><td><b>${esc(w.name)}</b>${w.notes?`<div class="note">${esc(w.notes)}</div>`:''}</td><td>${esc(eqName(w.equipment))}</td><td class="nw">${fmt(i.inst)}</td><td>${i.life?Math.round(i.pct*100)+'%':''}<div class="lifebar"><i class="${c}" style="width:${Math.min(100,Math.max(0,i.pct*100)).toFixed(1)}%"></i></div></td><td class="nw">${i.due?fmt(i.due)+'<div>'+pill(c,i.left<0?'Past due':i.left<=30?'Replace soon':'In '+span(i.left))+'</div>':''}</td><td>${esc(i.basis)}</td><td>${spare}</td><td class="act"><button class="btn y sm" data-replaced="${esc(w.id)}">Replaced</button><button class="btn sm" data-edit="wear:${esc(w.id)}">Edit</button></td></tr>`}).join('')||`<tr><td colspan="8">${empty('No wear parts tracked yet. Add things that wear out on a cycle: belts, liners, flighting, filter bags, cutting edges.')}</td></tr>`;
+ $('#fbody').innerHTML=S.equipment.map(e=>({e,f:failInfo(e)})).sort((a,b)=>(a.f.left??1e9)-(b.f.left??1e9)||b.f.n-a.f.n).map(({e,f})=>`<tr><td><b>${esc(e.name)}</b></td><td class="num">${f.n}</td><td class="num nw">${f.mtbf?span(f.mtbf):''}</td><td class="nw">${fmt(f.last)}</td><td class="nw">${f.next?fmt(f.next)+'<div>'+pill(urg(f.left),f.left<0?'Past average':'In '+span(f.left))+'</div>':'<span class="note">Needs 2+ repairs</span>'}</td><td>${f.trend?pill(f.trend[0],f.trend[1]):''}</td><td class="num nw">${f.dt?f.dt+' h':''}</td></tr>`).join('')||`<tr><td colspan="7">${empty('Add equipment to see breakdown patterns.')}</td></tr>`;
+}
+function render(){rOverview();rSchedule();rWork();rEquip();rForecast();rParts();rHist()}
+
+const FORMS={
+ equipment:{t:'equipment',col:'equipment',f:[['photo','Photo','photo'],['name','Name','text',1],['area','Area','sel',AREAS],['model','Make / model','text'],['serial','Serial or asset #','text'],['notes','Notes','area']],d:()=>({area:'Other'})},
+ task:{t:'PM task',col:'tasks',f:[['name','Task','text',1],['equipment','Equipment','eq'],['every','Repeats','sel',EV],['last','Last done','date'],['remind','Remind me this many days before it\'s due','num'],['notes','Instructions','area']],d:()=>({every:7,last:today(),remind:3})},
+ wo:{t:'work order',col:'workorders',f:[['title','Problem','text',1],['equipment','Equipment','eq'],['priority','Priority','sel',PR],['status','Status','sel',ST],['down','Equipment is down','chk'],['assigned','Assigned to','text'],['opened','Opened','date'],['downtime','Downtime (hours)','num'],['notes','Notes and parts used','area']],d:()=>({priority:'Normal',status:'Open',opened:today(),downtime:0})},
+ part:{t:'spare part',col:'parts',f:[['name','Part','text',1],['num','Part #','text'],['equipment','Used on','eq'],['location','Location','text'],['qty','On hand','num'],['min','Reorder at','num']],d:()=>({qty:0,min:1})},
+ wear:{t:'wear part',col:'wear',f:[['name','Wear part','text',1],['equipment','Machine','eq'],['installed','Installed or last replaced','date'],['life','Expected life (days)','num'],['part','Spare part in stock','part'],['use','Spares used per replacement','num'],['notes','Notes','area']],d:()=>({installed:today(),life:180,use:1})},
+ done:{f:[['date','Date completed','date'],['by','Done by','text'],['notes','Notes','area']]},
+ replaced:{f:[['date','Date replaced','date'],['by','Replaced by','text'],['take','Take spares out of stock','chk'],['notes','Notes (condition of old part, hours, etc.)','area']]}
+};
+const fieldHtml=o=>([k,l,t,x])=>{const v=o[k]??'',id='f_'+k;
+ if(t==='photo'){const ok=okId(v);return `<div class="fld"><span>${esc(l)}</span><div class="phf"><img id="f_photo_img" alt="" ${ok?`src="${esc(photoUrl(v))}"`:'hidden'}><input type="hidden" id="${id}" value="${ok?v:''}">${canUpload()?`<label class="btn sm">${ok?'Change photo':'Add or take photo'}<input type="file" accept="image/*" id="f_photo_file" hidden></label><button type="button" class="btn sm" id="f_photo_rm"${ok?'':' hidden'}>Remove</button>`:`<span class="note">Only approved crew can add photos.</span>`}<span class="note" id="f_photo_msg" role="status"></span></div></div>`}
+ if(t==='chk')return `<label class="chk"><input type="checkbox" id="${id}" ${v?'checked':''}> ${esc(l)}</label>`;
+ let inp;
+ if(t==='area')inp=`<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+ else if(t==='sel'||t==='eq'||t==='part'){const opts=t==='eq'?[['','General / not tied to one machine'],...[...S.equipment].sort((a,b)=>a.name.localeCompare(b.name)).map(e=>[e.id,e.name])]:t==='part'?[['','None'],...[...S.parts].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>[p.id,p.name])]:x.map(a=>Array.isArray(a)?a:[a,a]);inp=`<select id="${id}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`}
+ else inp=`<input id="${id}" type="${t==='num'?'number':t}"${t==='num'?' step="any" min="0" inputmode="decimal"':''} value="${esc(v)}"${x===1?' required':''}>`;
+ return `<label class="fld" for="${id}"><span>${esc(l)}${x===1?' *':''}</span>${inp}</label>`};
+let cur=null,lastFocus=null;
+function show(){lastFocus=document.activeElement;$('#ov').hidden=false;setTimeout(()=>$('#mf input,#mf select,#mf textarea')?.focus(),30)}
+function hide(){$('#ov').hidden=true;cur=null;lastFocus?.focus?.()}
+function openForm(kind,obj,preset){const F=FORMS[kind];cur={kind,o:obj?{...obj}:{...F.d(),...preset},isNew:!obj};
+ if(kind==='task'&&(cur.o.remind===undefined||cur.o.remind===''))cur.o.remind=3;
+ $('#mt').textContent=(obj?'Edit ':'New ')+F.t;$('#mf').innerHTML=F.f.map(fieldHtml(cur.o)).join('');
+ const b=$('#mdel');b.hidden=!obj||role!=='admin';b.textContent='Delete';b.dataset.arm='';show()}
+function openReplaced(w){cur={kind:'replaced',o:w};$('#mt').textContent='Replaced: '+w.name;$('#mf').innerHTML=FORMS.replaced.f.filter(f=>f[0]!=='take'||w.part).map(fieldHtml({date:today(),take:true})).join('');$('#mdel').hidden=true;show()}
+function openDone(t){cur={kind:'done',o:t};$('#mt').textContent='Mark done: '+t.name;$('#mf').innerHTML=FORMS.done.f.map(fieldHtml({date:today()})).join('');$('#mdel').hidden=true;show()}
+
+$('#mform').addEventListener('submit',e=>{e.preventDefault();if(!cur)return;
+ if(cur.kind==='done'){const d=$('#f_date').value||today(),t={...cur.o,last:d};save('tasks',t);logIt({date:d,kind:'PM',equipment:t.equipment||'',what:t.name,by:$('#f_by').value.trim(),notes:$('#f_notes').value.trim()});hide();toast('Logged. Next due '+fmt(nextDue(t)));return}
+ if(cur.kind==='replaced'){const w=cur.o,d=$('#f_date').value||today(),by=$('#f_by').value.trim(),notes=$('#f_notes').value.trim();
+  logIt({date:d,kind:'Replace',wear:w.id,equipment:w.equipment||'',what:'Replaced '+w.name,by,notes});
+  if(!w.installed||d>=w.installed)save('wear',{...w,installed:d});
+  const p=S.parts.find(x=>x.id===w.part);if(p&&$('#f_take')?.checked)save('parts',{...p,qty:Math.max(0,Number(p.qty||0)-Number(w.use||1))});
+  hide();toast('Logged. Forecast updated.');return}
+ const F=FORMS[cur.kind],o=cur.o,prev=cur.isNew?null:S[F.col].find(x=>x.id===o.id);
+ const oldPhoto=prev?.photo;
+ for(const [k,,t] of F.f){const el=$('#f_'+k);o[k]=t==='chk'?el.checked:t==='num'?(el.value===''?0:Number(el.value)):el.value.trim()}
+ if(cur.kind==='task')o.every=Number(o.every);
+ if(cur.kind==='wear'&&!(o.use>0))o.use=1;
+ if(cur.kind==='wo'){if(o.status==='Done'&&prev?.status!=='Done'){o.closed=today();logIt({date:today(),kind:'Repair',equipment:o.equipment,what:o.title,by:o.assigned,notes:o.notes,hours:o.downtime})}if(o.status!=='Done')delete o.closed}
+ save(F.col,o);if(cur.kind==='equipment'&&oldPhoto&&oldPhoto!==o.photo&&role==='admin')sb.storage.from('photos').remove([oldPhoto]).catch(()=>{});
+ hide();toast('Saved')});
+$('#mcancel').onclick=hide;
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')hide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)hide()});
+$('#mdel').onclick=()=>{const b=$('#mdel');if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to delete';return}del(FORMS[cur.kind].col,cur.o.id);hide();toast('Deleted')};
+
+const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{8,80}\.(jpg|jpeg|png|webp|gif)$/.test(v);
+const photoUrl=p=>sb.storage.from('photos').getPublicUrl(p).data.publicUrl;
+const canUpload=()=>role==='crew'||role==='admin';
+function photoBlock(e){
+ if(okId(e.photo))return `<button type="button" class="eqph" data-view="${esc(e.id)}" aria-label="View photo of ${esc(e.name)}"><img src="${esc(photoUrl(e.photo))}" alt="${esc(e.name)}" loading="lazy"></button>`;
+ return canUpload()?`<label class="eqph add">+ Add photo<input type="file" accept="image/*" data-photo-for="${esc(e.id)}" hidden></label>`:'';
+}
+async function shrink(f){
+ try{const b=await createImageBitmap(f,{imageOrientation:'from-image'});const k=Math.min(1,1600/Math.max(b.width,b.height));
+  const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(x=>r(x||f),'image/jpeg',.85))}catch(e){return f}
+}
+const upErr=e=>/size|large/i.test(e?.message||'')?'That photo is too large.':/mime|type/i.test(e?.message||'')?"That photo format isn't supported. Try a JPEG or PNG.":'The photo could not be uploaded. Try again.';
+async function uploadPhoto(file){
+ const b=await shrink(file);const type=/^image\/(jpeg|png|webp|gif)$/.test(b.type)?b.type:'image/jpeg';
+ const path=crypto.randomUUID()+'.'+(type.split('/')[1]==='jpeg'?'jpg':type.split('/')[1]);
+ const {error}=await sb.storage.from('photos').upload(path,b,{contentType:type,cacheControl:'31536000'});if(error)throw error;return path}
+document.addEventListener('change',async e=>{
+ const inp=e.target;if(!(inp instanceof HTMLInputElement)||inp.type!=='file'||!inp.files?.[0])return;
+ const file=inp.files[0];
+ if(inp.id==='f_photo_file'){const msg=$('#f_photo_msg');msg.textContent='Uploading…';
+  try{const id=await uploadPhoto(file);$('#f_photo').value=id;const im=$('#f_photo_img');im.src=photoUrl(id);im.hidden=false;$('#f_photo_rm').hidden=false;msg.textContent='Photo ready. Tap Save to keep it.'}catch(err){msg.textContent=upErr(err)}
+  inp.value='';return}
+ if(inp.dataset.photoFor){const eq=S.equipment.find(x=>x.id===inp.dataset.photoFor);const box=inp.closest('.eqph');box?.classList.add('busy');
+  try{const id=await uploadPhoto(file);if(eq)await save('equipment',{...eq,photo:id});toast('Photo added.')}catch(err){toast(upErr(err))}
+  box?.classList.remove('busy');inp.value=''}
+});
+document.addEventListener('click',e=>{
+ if(e.target.id==='f_photo_rm'){$('#f_photo').value='';$('#f_photo_img').hidden=true;e.target.hidden=true;$('#f_photo_msg').textContent='Photo will be removed when you tap Save.';return}
+ const v=e.target.closest('[data-view]');if(v){const eq=S.equipment.find(x=>x.id===v.dataset.view);if(eq&&okId(eq.photo)){$('#phimg').src=photoUrl(eq.photo);$('#phimg').alt=eq.name;$('#phcap').textContent=eq.name;lastFocus=v;$('#phov').hidden=false}}
+});
+$('#phov').addEventListener('click',()=>{$('#phov').hidden=true;lastFocus?.focus?.()});
+document.addEventListener('error',e=>{const t=e.target;if(t instanceof HTMLImageElement&&t.closest('.eqph'))t.closest('.eqph').classList.add('broken')},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-done],[data-edit],[data-add],[data-q],[data-replaced]');if(!b)return;
+ if(b.dataset.replaced){const w=S.wear.find(x=>x.id===b.dataset.replaced);if(w)openReplaced(w)}
+ else if(b.dataset.done){const t=S.tasks.find(x=>x.id===b.dataset.done);if(t)openDone(t)}
+ else if(b.dataset.edit){const [k,id]=b.dataset.edit.split(':');const o=S[FORMS[k].col].find(x=>x.id===id);if(o)openForm(k,o)}
+ else if(b.dataset.add)openForm(b.dataset.add,null,b.dataset.eq?{equipment:b.dataset.eq}:{});
+ else if(b.dataset.q){const [id,d]=b.dataset.q.split(':');const p=S.parts.find(x=>x.id===id);if(p)save('parts',{...p,qty:Math.max(0,Number(p.qty||0)+Number(d))})}});
+for(const [id,fn] of [['#sq',rSchedule],['#sf',rSchedule],['#wf',rWork],['#eq',rEquip],['#pq',rParts],['#hq',rHist],['#fh',rForecast]]){$(id).addEventListener('input',fn)}
+$('#copycsv').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const csv=[['Date','Type','Equipment','Work done','By','Downtime hours','Notes'],...histRows().map(h=>[h.date,h.kind,eqName(h.equipment),h.what,h.by,h.hours||'',h.notes])].map(r=>r.map(q).join(',')).join('\n');
+ try{await navigator.clipboard.writeText(csv);toast('History copied. Paste it into a spreadsheet.')}catch(err){fileSave('Maintenance history.csv',csv,'text/csv');toast('History downloaded as a spreadsheet file.')}});
+
+const VIEWS=['overview','schedule','workorders','equipment','forecast','parts','history'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'overview';for(const x of VIEWS)$('#v-'+x).hidden=x!==v;document.querySelectorAll('nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'))}
+addEventListener('hashchange',route);route();
+
+/* ---- Data: Supabase tables, live updates ---- */
+let chan=null;
+async function loadAll(){
+ setStatus('Loading your plant data…');
+ const res=await Promise.all(COLS.map(c=>sb.from(c).select('id,data')));
+ const bad=res.find(r=>r.error);if(bad){setStatus('Could not load data: '+bad.error.message);return}
+ COLS.forEach((c,i)=>{S[c]=res[i].data.map(r=>({...r.data,id:r.id}))});render();
+ setStatus('Saved and shared with your team');
+ if(chan)sb.removeChannel(chan);
+ chan=sb.channel('plant');
+ for(const c of COLS)chan.on('postgres_changes',{event:'*',schema:'public',table:c},p=>{
+  if(p.eventType==='DELETE'){S[c]=S[c].filter(x=>x.id!==p.old?.id)}
+  else{const o={...(p.new.data||{}),id:p.new.id};const k=S[c].findIndex(x=>x.id===o.id);if(k<0)S[c].push(o);else S[c][k]=o}
+  render()});
+ chan.subscribe();
+}
+
+/* ---- Sign in, approval, roles ---- */
+let mode='in';
+function view(v){$('#authview').hidden=v!=='auth';$('#waitview').hidden=v!=='wait';$('#appview').hidden=v!=='app';$('#mainnav').hidden=v!=='app';$('#gearbtn').hidden=v==='auth';if(v!=='app')setStatus('')}
+function authMode(m){mode=m;const up=m==='up',fg=m==='forgot';
+ $('#authtitle').textContent=up?'Create your account':fg?'Reset your password':'Sign in';
+ $('#authsub').textContent=up?'After you sign up, the plant manager approves your account.':fg?"Enter your email and we'll send you a link to set a new password.":'Use the email and password for your plant maintenance account.';
+ $('#namefld').hidden=!up;$('#pwfld').hidden=fg;$('#au_pw').autocomplete=up?'new-password':'current-password';
+ $('#authgo').textContent=up?'Create account':fg?'Send reset link':'Sign in';
+ $('#authswap').textContent=up||fg?'Back to sign in':'New here? Create an account';$('#authforgot').hidden=up||fg;$('#authmsg').textContent=''}
+$('#authswap').addEventListener('click',()=>authMode(mode==='in'?'up':'in'));
+$('#authforgot').addEventListener('click',()=>authMode('forgot'));
+$('#authform').addEventListener('submit',async e=>{e.preventDefault();
+ const email=$('#au_email').value.trim(),pw=$('#au_pw').value,msg=$('#authmsg');
+ if(!/^\S+@\S+\.\S+$/.test(email)){msg.textContent='Enter a valid email address.';return}
+ if(mode!=='forgot'&&pw.length<8){msg.textContent='Passwords need at least 8 characters.';return}
+ $('#authgo').disabled=true;msg.textContent='One moment…';
+ let r;
+ if(mode==='up')r=await sb.auth.signUp({email,password:pw,options:{data:{name:$('#au_name').value.trim()},emailRedirectTo:location.origin+location.pathname}});
+ else if(mode==='forgot')r=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ else r=await sb.auth.signInWithPassword({email,password:pw});
+ $('#authgo').disabled=false;
+ if(r.error){msg.textContent=r.error.message;return}
+ if(mode==='forgot'){msg.textContent='Check your email for a link to set a new password.';return}
+ if(mode==='up'&&!r.data.session){msg.textContent='Check your email and tap the link to confirm your account, then sign in.';authMode('in');$('#authmsg').textContent='Check your email and tap the confirmation link, then sign in here.';return}
+ msg.textContent='';
+});
+async function loadRole(){
+ const {data}=await sb.from('profiles').select('role,name,email').eq('id',me.id).maybeSingle();
+ role=data?.role||'pending';
+}
+async function enter(session){
+ me=session?.user||null;
+ if(!me){role='pending';view('auth');authMode('in');return}
+ await loadRole();
+ if(role!=='crew'&&role!=='admin'){view('wait');return}
+ view('app');$('#setteam').hidden=role!=='admin';
+ await loadAll();teamDot();
+}
+$('#waitrefresh').addEventListener('click',async()=>{const {data}=await sb.auth.getSession();enter(data.session)});
+$('#waitout').addEventListener('click',()=>sb.auth.signOut());
+let lastUser=undefined;
+sb.auth.onAuthStateChange((ev,session)=>{
+ if(ev==='PASSWORD_RECOVERY'){newPassword();return}
+ const uidNow=session?.user?.id||null;if(uidNow===lastUser&&ev!=='USER_UPDATED')return;lastUser=uidNow;
+ setTimeout(()=>enter(session),0)});
+function newPassword(){view('auth');authMode('in');$('#authtitle').textContent='Set a new password';$('#authsub').textContent='Type your new password below.';
+ $('#pwfld').hidden=false;$('#au_email').closest('.fld').hidden=true;$('#authgo').textContent='Save new password';$('#authswap').hidden=true;$('#authforgot').hidden=true;mode='newpw';
+ $('#authform').addEventListener('submit',async e=>{if(mode!=='newpw')return;e.stopImmediatePropagation();e.preventDefault();
+  const pw=$('#au_pw').value;if(pw.length<8){$('#authmsg').textContent='Passwords need at least 8 characters.';return}
+  const {error}=await sb.auth.updateUser({password:pw});if(error){$('#authmsg').textContent=error.message;return}
+  $('#au_email').closest('.fld').hidden=false;$('#authswap').hidden=false;toast('Password saved.');const {data}=await sb.auth.getSession();enter(data.session)},{capture:true,once:true})}
+
+/* ---- Settings ---- */
+const panes=['setov','calov','teamov','instov'];
+const openPane=id=>{for(const p of panes)$('#'+p).hidden=p!==id;const f=$('#'+id+' button');setTimeout(()=>f?.focus(),30)};
+const closePanes=()=>{for(const p of panes)$('#'+p).hidden=true;lastFocus?.focus?.()};
+$('#gearbtn').addEventListener('click',()=>{lastFocus=$('#gearbtn');if(!me){return}openPane('setov')});
+$('#setclose').addEventListener('click',closePanes);
+for(const p of panes)$('#'+p).addEventListener('click',e=>{if(e.target.id===p)closePanes()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))openPane('setov');else if(e.target.closest('[data-close]'))closePanes()});
+$('#setcal').addEventListener('click',()=>openPane('calov'));
+$('#setinst').addEventListener('click',()=>openPane('instov'));
+$('#setteam').addEventListener('click',()=>{openPane('teamov');loadTeam()});
+$('#setout').addEventListener('click',async()=>{closePanes();if(chan)sb.removeChannel(chan);for(const c of COLS)S[c]=[];await sb.auth.signOut()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#phov').hidden){$('#phov').hidden=true;return}if(panes.some(p=>!$('#'+p).hidden))closePanes()});
+const ROLES=[['pending','Waiting for approval'],['crew','Crew'],['admin','Manager'],['removed','No access']];
+async function loadTeam(){
+ const {data,error}=await sb.from('profiles').select('id,name,email,role,created_at').order('created_at');
+ if(error){$('#teammsg').textContent=error.message;return}
+ $('#teamlist').innerHTML=data.map(p=>`<li><span><b>${esc(p.name||p.email)}</b><small>${esc(p.email)}${p.id===me.id?' · you':''}</small></span>${p.id===me.id?`<span class="pill grn">Manager</span>`:`<select data-role="${esc(p.id)}" aria-label="Access for ${esc(p.name||p.email)}">${ROLES.map(([v,l])=>`<option value="${v}"${p.role===v?' selected':''}>${l}</option>`).join('')}</select>`}</li>`).join('')||'<li>No one yet.</li>';
+ teamDot(data);
+}
+document.addEventListener('change',async e=>{const sel=e.target.closest?.('[data-role]');if(!sel)return;
+ const {error}=await sb.from('profiles').update({role:sel.value}).eq('id',sel.dataset.role);
+ $('#teammsg').textContent=error?'Could not change access: '+error.message:'Saved.';teamDot()});
+async function teamDot(list){if(role!=='admin'){$('#geardot').hidden=true;return}
+ if(!list){const {data}=await sb.from('profiles').select('role');list=data||[]}
+ const n=list.filter(p=>p.role==='pending').length;$('#geardot').hidden=!n;$('#setteamst').textContent=n?plural(n,'person')+' waiting for approval':'Approve employees and set who can do what'}
+
+/* ---- Calendar file ---- */
+const alertMin=t=>Math.max(0,Math.min(remDays(t),Math.max(1,Number(t.every)||1))*1440-300);
+const icsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/[;,]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+function icsText(){
+ const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Plant maintenance//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Plant maintenance'];
+ for(const t of S.tasks){const d=nextDue(t),sum='Service: '+t.name+' ('+eqName(t.equipment)+')';
+  L.push('BEGIN:VEVENT','UID:'+t.id+'@plant-maintenance','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d.replace(/-/g,''),'DTEND;VALUE=DATE:'+addDays(d,1).replace(/-/g,''),'SUMMARY:'+icsEsc(sum),'DESCRIPTION:'+icsEsc(`Plant maintenance · ${everyTxt(t.every)}${t.notes?'\n'+t.notes:''}`),'TRANSP:TRANSPARENT',
+   'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(sum),'TRIGGER:-PT'+Math.round(alertMin(t)/60)+'H','END:VALARM','END:VEVENT')}
+ L.push('END:VCALENDAR');return L.join('\r\n');
+}
+function fileSave(name,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+$('#calics').addEventListener('click',()=>{fileSave('Plant maintenance services.ics',icsText(),'text/calendar');toast('Open the downloaded file to add the services to your calendar.')});
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
